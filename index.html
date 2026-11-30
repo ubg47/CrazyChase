@@ -127,23 +127,34 @@ let sdkInitializationFinished = false;
         const script = document.createElement("script");
         script.src = loaderUrl;
         script.onload = () => {
-            StartUnityInstance = function () {
-                createUnityInstance(canvas, config, (progress) => {
-                    spinner.style.display = "none";
-                    progressBarEmpty.style.display = "";
-                    const adjustedProgress = Math.max(progress, 0.05);
-                    progressBarFull.style.width = `${100 * adjustedProgress}%`;
-                }).then((unityInstance) => {
-                    ygGameInstance = unityInstance;
-                    loadingCover.style.display = "none";
-                }).catch((message) => {
-                    console.error(message);
-                });
-            };
-            
-            if (IsLocalHost() || syncInit)
-                StartUnityInstance_IfUnloaded();
-        };
+    unityLoaderReady = true;
+
+    StartUnityInstance = function () {
+        if (unityStarted) return;
+
+        unityStarted = true;
+
+        createUnityInstance(canvas, config, (progress) => {
+            spinner.style.display = "none";
+            progressBarEmpty.style.display = "";
+
+            progressBarFull.style.width =
+                `${Math.max(progress, 0.05) * 100}%`;
+
+        }).then((instance) => {
+            ygGameInstance = instance;
+            loadingCover.style.display = "none";
+
+        }).catch((error) => {
+            unityStarted = false;
+            console.error("Unity error:", error);
+        });
+    };
+
+    if (window.self === window.top || sdkInitializationFinished) {
+        StartUnityInstance_IfUnloaded();
+    }
+};
 
         function StartUnityInstance_IfUnloaded() {
             if (spinner.style.display !== "none")
@@ -207,7 +218,10 @@ let sdkInitializationFinished = false;
 async function LoadYandexSDK() {
     if (window.self === window.top) {
         console.log("Standalone mode: Yandex SDK disabled.");
+
         sdkInitializationFinished = true;
+        StartUnityInstance_IfUnloaded();
+
         return;
     }
 
@@ -217,9 +231,7 @@ async function LoadYandexSDK() {
 
             sdkScript.src = "https://yandex.ru/games/sdk/v2";
             sdkScript.onload = resolve;
-            sdkScript.onerror = () => reject(
-                new Error("Could not load Yandex SDK")
-            );
+            sdkScript.onerror = reject;
 
             document.head.appendChild(sdkScript);
         });
@@ -227,7 +239,8 @@ async function LoadYandexSDK() {
         await InitYSDK();
 
     } catch (error) {
-        console.error("Yandex SDK loading failed:", error);
+        console.error("Yandex SDK failed:", error);
+
         sdkInitializationFinished = true;
         StartUnityInstance_IfUnloaded();
     }
