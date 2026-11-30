@@ -219,9 +219,11 @@ async function LoadYandexSDK() {
     if (window.self === window.top) {
         console.log("Standalone mode: Yandex SDK disabled.");
 
-        sdkInitializationFinished = true;
-        StartUnityInstance_IfUnloaded();
+sdkInitializationFinished = true;
 
+if (unityLoaderReady) {
+    StartUnityInstance_IfUnloaded();
+}
         return;
     }
 
