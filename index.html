@@ -6,8 +6,7 @@
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
 <link rel="stylesheet" href="./style.css"/>
-<!-- Yandex Games SDK -->
-<script src="/v2.js"></script>
+
 <style>
         canvas:focus {
             outline: none;
@@ -205,8 +204,35 @@ let sdkInitializationFinished = false;
         function LogStyledMessage(message) {
             console.log('%c' + message, 'color: #FFDF73; background-color: #454545');
         }
+async function LoadYandexSDK() {
+    if (window.self === window.top) {
+        console.log("Standalone mode: Yandex SDK disabled.");
+        sdkInitializationFinished = true;
+        return;
+    }
 
-        InitYSDK();
+    try {
+        await new Promise((resolve, reject) => {
+            const sdkScript = document.createElement("script");
+
+            sdkScript.src = "https://yandex.ru/games/sdk/v2";
+            sdkScript.onload = resolve;
+            sdkScript.onerror = () => reject(
+                new Error("Could not load Yandex SDK")
+            );
+
+            document.head.appendChild(sdkScript);
+        });
+
+        await InitYSDK();
+
+    } catch (error) {
+        console.error("Yandex SDK loading failed:", error);
+        sdkInitializationFinished = true;
+        StartUnityInstance_IfUnloaded();
+    }
+}
+        LoadYandexSDK();
         async function InitYSDK() {
             try {
                 if (IsLocalHost()) return;
