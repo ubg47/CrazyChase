@@ -87,9 +87,13 @@
         
         loadingCover.style.display = "";
 
-        let StartUnityInstance;
-        let ygGameInstance = null;
-        let ysdk = null;
+let StartUnityInstance;
+let ygGameInstance = null;
+let ysdk = null;
+
+let unityLoaderReady = false;
+let unityStarted = false;
+let sdkInitializationFinished = false;
         let initYSDK = false;
         let initGame = false;
         let syncInit = false;
